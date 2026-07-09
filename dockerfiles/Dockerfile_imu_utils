@@ -1,0 +1,52 @@
+
+FROM osrf/ros:noetic-desktop-full
+
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+
+RUN apt-get update && apt-get install -y \
+    git \
+    libdw-dev \
+    libgoogle-glog-dev \
+    libgflags-dev \
+    libatlas-base-dev \
+    libsuitesparse-dev \
+    libopencv-dev \
+    python3-catkin-tools \
+    wget \
+    cmake \
+    && rm -rf /var/lib/apt/lists/*
+
+
+WORKDIR /tmp
+RUN wget http://ceres-solver.org/ceres-solver-2.2.0.tar.gz && \
+    tar xvf ceres-solver-2.2.0.tar.gz && \
+    cd ceres-solver-2.2.0 && \
+    mkdir build && cd build && \
+    cmake .. && \
+    make -j$(nproc) && \
+    make install && \
+    cd /tmp && rm -rf ceres-solver-2.2.0*
+
+WORKDIR /catkin_ws
+RUN mkdir -p /catkin_ws/src
+
+
+WORKDIR /catkin_ws/src
+RUN git clone https://github.com/gaowenliang/imu_utils.git && \
+    cd imu_utils && \
+    sed -i 's/ set(CMAKE_CXX_FLAGS "-std=c++11")/ set(CMAKE_CXX_FLAGS "-std=c++14")/' CMakeLists.txt
+
+WORKDIR /catkin_ws
+RUN /bin/bash -c "source /opt/ros/noetic/setup.bash && \
+                  catkin_make -DCMAKE_CXX_FLAGS='-std=c++14'"
+
+RUN rm -rf /catkin_ws/src/code_utils /catkin_ws/src/imu_utils
+
+
+RUN echo "source /catkin_ws/devel/setup.bash" >> /root/.bashrc
+RUN echo "source /opt/ros/noetic/setup.bash" >> /root/.bashrc
+
+WORKDIR /
+CMD ["/bin/bash"]

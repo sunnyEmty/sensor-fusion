@@ -3,8 +3,8 @@ version: '3.8'
 services:
   kalibr:
     build:
-      context: ./dockerfiles/kalibr
-      dockerfile: Dockerfile
+      context: ./dockerfiles
+      dockerfile: Dockerfile_kalibr
     container_name: kalibr_wslg
     network_mode: host
     environment:
@@ -24,14 +24,13 @@ services:
 
   openvins:
     build:
-      context: ./dockerfiles/kalibr         
-      dockerfile: Dockerfile 
+      context: ./dockerfiles         
+      dockerfile: Dockerfile_openvins 
     image: ov_ros1_20_04           
     container_name: openvins_wslg
     network_mode: host
     shm_size: '2gb'
     
-
     environment:
       - DISPLAY=${DISPLAY}         
       - QT_X11_NO_MITSHM=1
@@ -51,4 +50,24 @@ services:
     
     
     command: bash -c "source /opt/ros/noetic/setup.bash && exec bash"
+
+
+  imu-utils:
+    build:
+      context: ./dockerfiles
+      dockerfile: Dockerfile_imu_utils
+    image: vio_imu-utils:latest
+    container_name: imu_utils_container
+    stdin_open: true
+    tty: true
+    network_mode: ${NETWORK_MODE:-host}
+    environment:
+      - ROS_MASTER_URI=${ROS_MASTER_URI:-http://localhost:11311}
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=${QT_X11_NO_MITSHM:-1}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
+    command: /bin/bash
     
