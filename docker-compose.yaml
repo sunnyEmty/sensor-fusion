@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  kalibr:
+    build:
+      context: ./dockerfiles/kalibr
+      dockerfile: Dockerfile
+    container_name: kalibr_wslg
+    network_mode: host
+    environment:
+      - DISPLAY=:0
+      - QT_X11_NO_MITSHM=1
+    volumes:
+
+      - /tmp/.X11-unix:/tmp/.X11-unix:rwrw
+      - /mnt/wslg/runtime-dir:/tmp/runtime-dir:rw
+
+      - ./input_data:/data:rw
+      - ./kalibr_ws:/catkin_ws
+    stdin_open: true
+    tty: true
+    command: bash
+
+
+  openvins:
+    build:
+      context: ./dockerfiles/kalibr         
+      dockerfile: Dockerfile 
+    image: ov_ros1_20_04           
+    container_name: openvins_wslg
+    network_mode: host
+    shm_size: '2gb'
+    
+
+    environment:
+      - DISPLAY=${DISPLAY}         
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - XDG_RUNTIME_DIR=/tmp/runtime-dir 
+    volumes:
+      
+      - /mnt/wslg/.X11-unix:/tmp/.X11-unix:rw
+      - /mnt/wslg/runtime-dir:/tmp/runtime-dir:rw
+      
+      - ./openvins_ws:/catkin_ws:rw
+      
+      - ./input_data:/datasets:rw
+    
+    stdin_open: true
+    tty: true
+    
+    
+    command: bash -c "source /opt/ros/noetic/setup.bash && exec bash"
+    
